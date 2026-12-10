@@ -1,0 +1,387 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solucionador de Programación Lineal</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f2f4f8;
+    padding: 25px;
+    color: #172033;
+}
+
+.container {
+    max-width: 950px;
+    margin: auto;
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+}
+
+h1, h2 {
+    color: #5145cd;
+}
+
+input, select {
+    padding: 9px;
+    margin: 5px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+button {
+    padding: 10px 15px;
+    background: #5145cd;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    margin: 5px;
+}
+
+button:hover {
+    background: #392fa5;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 10px;
+    text-align: center;
+}
+
+th {
+    background: #eeeaff;
+}
+
+.resultado {
+    background: #e9f9ef;
+    padding: 15px;
+    margin-top: 20px;
+    border-radius: 8px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Solucionador de Programación Lineal</h1>
+<p>Resuelve ejercicios mediante el método de los vértices.</p>
+
+<h2>1. Función objetivo</h2>
+
+<label>Objetivo:</label>
+<select id="tipo">
+    <option value="max">Maximizar</option>
+    <option value="min">Minimizar</option>
+</select>
+
+<p>
+Z =
+<input type="number" id="cx" value="30">
+X +
+<input type="number" id="cy" value="15">
+Y
+</p>
+
+<h2>2. Restricciones</h2>
+
+<table id="tabla">
+<thead>
+<tr>
+    <th>Restricción</th>
+    <th>Coef. X</th>
+    <th>Coef. Y</th>
+    <th>Signo</th>
+    <th>Límite</th>
+    <th>Eliminar</th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+<td><input value="Madera"></td>
+<td><input type="number" value="1"></td>
+<td><input type="number" value="0.5"></td>
+<td>
+<select>
+<option value="<=">≤</option>
+<option value=">=">≥</option>
+<option value="=">=</option>
+</select>
+</td>
+<td><input type="number" value="50"></td>
+<td><button onclick="eliminar(this)">X</button></td>
+</tr>
+
+<tr>
+<td><input value="Tornillos"></td>
+<td><input type="number" value="8"></td>
+<td><input type="number" value="6"></td>
+<td>
+<select>
+<option value="<=">≤</option>
+<option value=">=">≥</option>
+<option value="=">=</option>
+</select>
+</td>
+<td><input type="number" value="500"></td>
+<td><button onclick="eliminar(this)">X</button></td>
+</tr>
+</tbody>
+</table>
+
+<button onclick="agregar()">+ Agregar restricción</button>
+
+<br><br>
+
+<button onclick="resolver()">Resolver ejercicio</button>
+
+<div id="resultado"></div>
+
+</div>
+
+<script>
+
+// AGREGAR RESTRICCIONES
+function agregar() {
+
+    let tabla = document.querySelector("#tabla tbody");
+
+    let fila = tabla.insertRow();
+
+    fila.innerHTML = `
+    <td><input placeholder="Nombre"></td>
+    <td><input type="number" value="0"></td>
+    <td><input type="number" value="0"></td>
+    <td>
+        <select>
+            <option value="<=">≤</option>
+            <option value=">=">≥</option>
+            <option value="=">=</option>
+        </select>
+    </td>
+    <td><input type="number" value="0"></td>
+    <td><button onclick="eliminar(this)">X</button></td>
+    `;
+}
+
+// ELIMINAR RESTRICCIONES
+function eliminar(boton) {
+    boton.parentElement.parentElement.remove();
+}
+
+// COMPROBAR SI UN PUNTO CUMPLE LAS RESTRICCIONES
+function esFactible(x, y, restricciones) {
+
+    if (x < -0.000001 || y < -0.000001) {
+        return false;
+    }
+
+    return restricciones.every(r => {
+
+        let valor = r.a * x + r.b * y;
+
+        if (r.signo === "<=") {
+            return valor <= r.limite + 0.000001;
+        }
+
+        if (r.signo === ">=") {
+            return valor >= r.limite - 0.000001;
+        }
+
+        return Math.abs(valor - r.limite) < 0.000001;
+
+    });
+}
+
+// RESOLVER EJERCICIO
+function resolver() {
+
+    let cx = Number(document.getElementById("cx").value);
+    let cy = Number(document.getElementById("cy").value);
+
+    let tipo = document.getElementById("tipo").value;
+
+    let filas = document.querySelectorAll("#tabla tbody tr");
+
+    let restricciones = [];
+
+    filas.forEach(fila => {
+
+        let celdas = fila.querySelectorAll("td");
+
+        restricciones.push({
+
+            nombre: celdas[0].querySelector("input").value,
+
+            a: Number(celdas[1].querySelector("input").value),
+
+            b: Number(celdas[2].querySelector("input").value),
+
+            signo: celdas[3].querySelector("select").value,
+
+            limite: Number(celdas[4].querySelector("input").value)
+
+        });
+
+    });
+
+    if (restricciones.some(r =>
+        !Number.isFinite(r.a) ||
+        !Number.isFinite(r.b) ||
+        !Number.isFinite(r.limite) ||
+        (r.a === 0 && r.b === 0)
+    )) {
+        alert("Revisa los datos de las restricciones.");
+        return;
+    }
+
+    // Agregar restricciones de no negatividad
+    let rectas = [
+        ...restricciones,
+        {a: 1, b: 0, limite: 0},
+        {a: 0, b: 1, limite: 0}
+    ];
+
+    let vertices = [];
+
+    // CALCULAR INTERSECCIONES
+    for (let i = 0; i < rectas.length; i++) {
+
+        for (let j = i + 1; j < rectas.length; j++) {
+
+            let r1 = rectas[i];
+            let r2 = rectas[j];
+
+            let determinante =
+                r1.a * r2.b - r2.a * r1.b;
+
+            if (Math.abs(determinante) < 0.0000001) {
+                continue;
+            }
+
+            let x = (
+                r1.limite * r2.b -
+                r2.limite * r1.b
+            ) / determinante;
+
+            let y = (
+                r1.a * r2.limite -
+                r2.a * r1.limite
+            ) / determinante;
+
+            if (
+                esFactible(x, y, restricciones) &&
+                !vertices.some(p =>
+                    Math.abs(p.x - x) < 0.000001 &&
+                    Math.abs(p.y - y) < 0.000001
+                )
+            ) {
+
+                vertices.push({x, y});
+
+            }
+
+        }
+
+    }
+
+    if (vertices.length === 0) {
+        document.getElementById("resultado").innerHTML =
+        "<p>No se encontraron soluciones factibles. Revisa las restricciones.</p>";
+        return;
+    }
+
+    // EVALUAR FUNCIÓN OBJETIVO
+    vertices.forEach(p => {
+
+        p.z = cx * p.x + cy * p.y;
+
+    });
+
+    // ORDENAR RESULTADOS
+    vertices.sort((a, b) => {
+
+        return tipo === "max"
+            ? b.z - a.z
+            : a.z - b.z;
+
+    });
+
+    let mejor = vertices[0];
+
+    // MOSTRAR RESULTADOS
+    let html = `
+    <div class="resultado">
+
+    <h2>Resultado óptimo</h2>
+
+    <h3>Valor de Z = ${mejor.z.toFixed(4)}</h3>
+
+    <p>X = ${mejor.x.toFixed(4)}</p>
+
+    <p>Y = ${mejor.y.toFixed(4)}</p>
+
+    <h3>Vértices factibles</h3>
+
+    <table>
+    <tr>
+        <th>Vértice</th>
+        <th>X</th>
+        <th>Y</th>
+        <th>Z</th>
+    </tr>
+    `;
+
+    vertices.forEach((p, i) => {
+
+        html += `
+        <tr>
+            <td>${i === 0 ? "Óptimo" : "V" + (i + 1)}</td>
+            <td>${p.x.toFixed(4)}</td>
+            <td>${p.y.toFixed(4)}</td>
+            <td>${p.z.toFixed(4)}</td>
+        </tr>
+        `;
+
+    });
+
+    html += `
+    </table>
+
+    <h3>Procedimiento</h3>
+
+    <p>1. Se identifican las restricciones.</p>
+
+    <p>2. Se calculan las intersecciones entre las rectas.</p>
+
+    <p>3. Se comprueba cuáles puntos cumplen todas las restricciones.</p>
+
+    <p>4. Se evalúa la función objetivo en cada vértice.</p>
+
+    <p>5. Se selecciona el mayor o menor valor de Z según el objetivo.</p>
+
+    </div>
+    `;
+
+    document.getElementById("resultado").innerHTML = html;
+
+}
+
+</script>
+
+</body>
+</html>
